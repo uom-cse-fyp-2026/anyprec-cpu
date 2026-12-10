@@ -1,4 +1,5 @@
 set shell := ["sh", "-eu", "-c"]
+set positional-arguments
 
 export UV_PROJECT_ENVIRONMENT := ".venv"
 export GIT_TERMINAL_PROMPT := "0"
@@ -6,6 +7,18 @@ export PYTHONNOUSERSITE := "1"
 
 default:
     @just --list
+
+# Start the complete VM baseline or one named stage in detached tmux.
+run task="baseline":
+    @bash scripts/run.sh start "$1"
+
+# Attach to the current run, or show the last output if it has finished.
+attach:
+    @bash scripts/run.sh attach
+
+# Show the latest job, stage, outcome and log location.
+status:
+    @bash scripts/run.sh status
 
 # One-time maintainer operation for the initial source export.
 init:
