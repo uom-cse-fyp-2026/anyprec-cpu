@@ -12,6 +12,15 @@ default:
 run task="baseline":
     @bash scripts/run.sh start "$1"
 
+# Compare W3–W8 on the VM with a two-hour wall-clock budget.
+pilot:
+    @bash scripts/run.sh start pilot
+
+# Read completed comparisons while the pilot runs or after its deadline.
+results:
+    @test -x .venv/bin/python || { echo "Environment pending. See just status."; exit 1; }
+    @.venv/bin/python -m anyprec.report
+
 # Attach to the current run, or show the last output if it has finished.
 attach:
     @bash scripts/run.sh attach

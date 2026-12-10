@@ -7,4 +7,4 @@
 - Route model identity and filenames through the manifest. Require a full revision and safetensors weight hashes. Use local-only reads for experiments after acquisition. Keep checkpoints, generated results and credentials out of version control.
 - Use pathlib, type annotations and named loggers. Keep tests offline and bounded. Add model-specific assertions only where the experiment requires them. Seed fixtures and record experiment inputs, versions and host features.
 - Use `just check` for code changes and `just smoke` for changes affecting checkpoint loading or inference. Record the command, environment and actual outcome. Distinguish paper results, code inspection, hypotheses and measurements.
-- Current scope ends at the pretrained CPU reference. Add quantization, native builds or compiler work only under a separately scoped milestone.
+- The current pilot compares weight quantizers with a common dense FP32 execution path. Keep shared parent costs distinct from per-width costs. Native packed kernels and compiler work belong to the next milestone.

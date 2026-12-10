@@ -1,24 +1,21 @@
-# CPU reference architecture
+# Architecture
 
-## Lifecycle
+The [README diagram](../README.md#architecture) follows the data from the pinned checkpoint to the comparison tables.
 
-| Boundary | Owner | Contract |
-| --- | --- | --- |
-| Checkout and environment | `justfile`, `pyproject.toml`, `.python-version` and the VM-generated `uv.lock` | Git selects the upstream commit. uv selects CPython 3.11.14 and syncs locked packages into `.venv`. Only Torch uses the explicit CPU index. |
-| Experiment identity | `config/model.toml` and `anyprec/config.py` | A full Hub revision, explicit input files, weight digests, prompt and seed describe an experiment. Relative storage overrides are repository-relative. |
-| Acquisition | `anyprec/model.py` | Resolve each required file at that revision. Read cached weights to verify SHA-256, fetch misses, and force a fresh transfer for a corrupt cached entry. The Hub manages blob locks, temporary downloads and snapshot links. |
-| Inspection | `anyprec/__main__.py` | Report actual CPU features common to the VM's logical processors, environment and cache presence. Only download performs full integrity verification. |
-| Reference execution | `anyprec/smoke.py` | Load local weights as FP32, run a forward pass and generate one greedy token. Require finite CPU logits, the declared vocabulary dimension, the original prefix and agreement on the next token ID. |
-| Upstream reference | `third_party/any-precision-llm` after initialization | Read-only source for studying the offline algorithm. The reference workflow has no import path into this checkout. |
+| Responsibility | Implementation |
+| --- | --- |
+| Job lifecycle | The justfile and `scripts/run.sh` start one tmux job per checkout. The pilot has a deadline covering setup and execution. Each run has its own log and results directory. |
+| Model acquisition | `config/model.toml`, `anyprec/config.py` and `anyprec/model.py` identify the checkpoint, populate the Hub cache and verify weight hashes. The baseline uses local-only safetensors. |
+| Sampling | `anyprec/corpus.py` draws calibration and held-out windows from separate splits of a pinned corpus. Every arm receives the same saved evaluation tokens. |
+| Offline quantization | `anyprec/quantizers.py` adapts the pinned upstream seed/upscaling routine and implements the prototype's symmetric numerical contract. Both produce CPU arrays with explicit scale or centroid storage. |
+| Experiment | `anyprec/pilot.py` collects squared gradients, generates one parent per matrix and replaces decoder projections at each width. It retains the original weights for independent symmetric fits. |
+| Execution and metrics | `anyprec/measure.py` uses the same dense FP32 execution path for all arms. It records held-out quality and warmed batch-one prefill and KV-cached decode timings. |
+| Results | Atomic JSON files hold completed comparisons. `anyprec/report.py` displays the latest pilot results through `just results`. |
 
-The model is originally BF16. FP32 eager execution provides an initial numerical reference across x86 CPUs with varying BF16 instruction support. Greedy decoding and a fixed prompt remove sampling from the comparison. Thread scheduling, library versions and ISA choices can still affect floating-point results. The smoke test establishes internal agreement. Neither quality benchmarks nor cross-host bitwise equivalence have been measured.
+## Environment
 
-## Dependency choices
+The Linux x86-64 environment uses Python 3.11.14 and Torch 2.9.1 from the explicit CPU wheel index. Transformers 4.57.6 provides native Qwen3 support. The optional pilot dependency group adds NumPy, Numba, Flash1DKMeans and PyArrow. The FP32 smoke path is independent of the upstream quantization package.
 
-The project selects Torch 2.9.1+cpu, Transformers 4.57.6, huggingface-hub 0.36.2 and safetensors 0.7.0. Transformers 4.57 includes native Qwen3 support and uses the 0.x Hub API. Torch is scoped to its explicit CPU wheel repository to keep CUDA packages out of the Linux environment. Pytest 8.4.2 and Ruff 0.14.14 reside in the development group. The upstream clustering stack belongs to a future offline experiment. [Qwen3 requirements](https://huggingface.co/Qwen/Qwen3-0.6B-Base) · [Transformers release metadata](https://pypi.org/pypi/transformers/4.57.6/json) · [uv PyTorch integration](https://docs.astral.sh/uv/guides/integration/pytorch/)
+## Next execution milestone
 
-## Extension points and research assumptions
-
-A larger compatible Qwen3 checkpoint should require a new model manifest and enough memory. A different architecture also needs a supported Transformers auto class and, later, a verified mapping of quantizable modules. Only the initial Linux x86-64 environment is targeted by dependency resolution. AArch64 requires its own CPU-wheel selection, lock coverage and validation.
-
-The proposed next boundary is a project-owned Qwen3 calibration adapter around the pinned upstream implementation. Verify module paths, gradient shapes and per-row codebooks on one decoder block first. Record the calibration data revision, sample selection, seed, dtype, thread count and memory use. Preserve unpermuted parent labels and per-precision lookup tables as a numerical reference. A scalar C++ decoder can then be checked against that reference before introducing SIMD or MLIR/LLVM. Choose a serialized CPU layout after measuring representative inputs. CMake and Ninja enter when native sources exist.
+Use the saved numerical comparisons to validate scalar C++ decoding of signed codes and centroid indices. Validate projection outputs and full-model logits before timing packed prefill or decode. CMake, Ninja, SIMD and compiler-generated code belong to the native execution milestone. AArch64 also needs wheel coverage and host validation.

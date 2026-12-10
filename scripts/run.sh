@@ -26,11 +26,28 @@ finish() {
 }
 
 case "$1" in
+    pilot-stages)
+        dir=$2
+        step lock uv lock
+        step upstream just _upstream
+        step environment uv sync --locked --group dev --group pilot
+        export NUMBA_CACHE_DIR="$dir/../numba-cache"
+        mkdir -p -- "$NUMBA_CACHE_DIR"
+        step preflight .venv/bin/python -m pytest -q tests/test_quantizers.py tests/test_measure.py
+        step download .venv/bin/python -m anyprec download
+        step comparison .venv/bin/python -m anyprec.pilot "$dir"
+        ;;
     worker)
         dir=$2
         task=$3
         trap finish EXIT
         export PYTHONUNBUFFERED=1
+        if [[ $task == pilot ]]; then
+            minutes=${ANYPREC_MINUTES:-120}
+            [[ $minutes =~ ^[1-9][0-9]*$ ]] || die "ANYPREC_MINUTES must be a positive integer"
+            timeout --kill-after=10s "${minutes}m" bash "$root/scripts/run.sh" pilot-stages "$dir"
+            exit 0
+        fi
         if [[ ! -f uv.lock ]]; then
             step lock uv lock
         fi
@@ -43,8 +60,8 @@ case "$1" in
     start)
         task=$2
         case "$task" in
-            baseline|build|download|smoke|check|test) ;;
-            *) die "Choose baseline, build, download, smoke, check or test." ;;
+            baseline|pilot|build|download|smoke|check|test) ;;
+            *) die "Choose baseline, pilot, build, download, smoke, check or test." ;;
         esac
         command -v tmux >/dev/null || die "Install tmux on the VM to start a background run."
         command -v flock >/dev/null || die "Install util-linux on the VM for flock."
@@ -95,6 +112,9 @@ case "$1" in
         if [[ -f $dir/exit ]]; then
             code=$(<"$dir/exit")
             if [[ $code == 0 ]]; then outcome=succeeded; else outcome="failed (exit $code)"; fi
+            if [[ $(<"$dir/task") == pilot && $code == 124 ]]; then
+                outcome="time limit reached; completed result files retained"
+            fi
         fi
         printf 'Job: %s\nStage: %s\nStatus: %s\nLog: %s/output.log\n' \
             "$(<"$dir/task")" "$(<"$dir/stage")" "$outcome" "$dir"

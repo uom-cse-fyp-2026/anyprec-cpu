@@ -7,4 +7,8 @@
 | Any-Precision LLM research | Yeonhong Park, Jake Hyun, Sanglyul Cho, Bonggeun Sim and Jae W. Lee. *Any-Precision LLM: Low-Cost Deployment of Multiple, Different-Sized LLMs*. ICML 2024, PMLR 235, pp. 39682–39701. | Cite the paper in publications using its method. [Proceedings](https://proceedings.mlr.press/v235/park24e.html) |
 | SqueezeLLM research | Sehoon Kim et al. *SqueezeLLM: Dense-and-Sparse Quantization*. The upstream implementation uses a sensitivity-weighted clustering seed. | Cite the original method when reporting seed quantization results. [Paper](https://arxiv.org/abs/2306.07629) |
 
-The project-owned justfile, acquisition code, reference smoke check, tests and documentation were written for NeuroMinds. No upstream algorithm source has been copied into the project-owned Python package. Installed Python distributions retain their own licenses and notices. The team has not selected a license for its original code in this handoff.
+The pilot imports the upstream numerical module from the pinned submodule. The Qwen3 calibration adapter, symmetric W3–W8 implementation, measurement code and run controls are project-owned. The W4 contract and group/tail test case follow [NeuroMinds Prototype 00](https://github.com/uom-cse-fyp-2026/prototype-00/tree/f64cb4dcee62c70965b90b127d6408ad7761224a). The other five symmetric widths are extensions implemented here.
+
+WikiText-103 supplies calibration and evaluation text. The dataset card records CC BY-SA 3.0 and GFDL terms. Sample manifests contain tokenized corpus excerpts and should retain dataset attribution if shared. [Dataset and licensing](https://huggingface.co/datasets/Salesforce/wikitext)
+
+Installed distributions retain their own notices. The team has not selected a license for its original code.

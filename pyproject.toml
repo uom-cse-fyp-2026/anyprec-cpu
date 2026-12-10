@@ -12,6 +12,12 @@ dependencies = [
 
 [dependency-groups]
 dev = ["pytest==8.4.2", "ruff==0.14.14"]
+pilot = [
+    "flash1dkmeans==0.2.3",
+    "numba==0.60.0",
+    "numpy==1.26.4",
+    "pyarrow==19.0.1",
+]
 
 [tool.uv]
 package = false
