@@ -1,0 +1,10 @@
+{
+  "calibration_s": 74.59065590400132,
+  "jit_warmup_s": 1.373607551009627,
+  "checkpoint_finalize_s": 29.068188556004316,
+  "pack_write_verify_s": 70.7553072970477,
+  "seed_and_five_upscales_s": 35.11489766812883,
+  "resident_parent_bytes": 787218432,
+  "standalone_checkpoint_bytes": 1425854976,
+  "checkpoint_manifest_sha256": "e5eae86725474b18ba9ba36ed55b5a4d58fa265b16bec9c44b3bd27021356ce8"
+}

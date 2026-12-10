@@ -1,0 +1,82 @@
+[2026-12-10T18:48:09Z] lock
+Resolved 34 packages in 3ms
+[2026-12-10T18:48:09Z] upstream
+git submodule update --init --checkout -- third_party/any-precision-llm
+[2026-12-10T18:48:09Z] environment
+Resolved 34 packages in 3ms
+Checked 33 packages in 21ms
+[2026-12-10T18:48:09Z] preflight
+................                                                         [100%]
+16 passed in 34.73s
+[2026-12-10T18:48:50Z] download
+{
+  "model": "Qwen/Qwen3-0.6B-Base",
+  "revision": "da87bfb608c14b7cf20ba1ce41287e8de496c0cd",
+  "path": "/home/deepthi/anyprec-cpu/models/models--Qwen--Qwen3-0.6B-Base/snapshots/da87bfb608c14b7cf20ba1ce41287e8de496c0cd"
+}
+[2026-12-10T18:49:08Z] comparison
+FP32 perplexity 32.632. Starting sensitivity.
+Calibration window 1/16
+Calibration window 2/16
+Calibration window 3/16
+Calibration window 4/16
+Calibration window 5/16
+Calibration window 6/16
+Calibration window 7/16
+Calibration window 8/16
+Calibration window 9/16
+Calibration window 10/16
+Calibration window 11/16
+Calibration window 12/16
+Calibration window 13/16
+Calibration window 14/16
+Calibration window 15/16
+Calibration window 16/16
+Saved matched layer-0 k_proj results at all six widths
+Packed parent matrices 7/196
+Packed parent matrices 14/196
+Packed parent matrices 21/196
+Packed parent matrices 28/196
+Packed parent matrices 35/196
+Packed parent matrices 42/196
+Packed parent matrices 49/196
+Packed parent matrices 56/196
+Packed parent matrices 63/196
+Packed parent matrices 70/196
+Packed parent matrices 77/196
+Packed parent matrices 84/196
+Packed parent matrices 91/196
+Packed parent matrices 98/196
+Packed parent matrices 105/196
+Packed parent matrices 112/196
+Packed parent matrices 119/196
+Packed parent matrices 126/196
+Packed parent matrices 133/196
+Packed parent matrices 140/196
+Packed parent matrices 147/196
+Packed parent matrices 154/196
+Packed parent matrices 161/196
+Packed parent matrices 168/196
+Packed parent matrices 175/196
+Packed parent matrices 182/196
+Packed parent matrices 189/196
+Packed parent matrices 196/196
+Persistent parent ready: /home/deepthi/anyprec-cpu/artifacts/runs/anyprec-20261210T184808Z-6qJtCe/parent
+{"bits": 4, "method": "nested", "perplexity": 37.3130772581195, "delta_perplexity": 4.681040991249844, "agreement": 0.7982283420860767, "last_token_kl": 0.13055942034407053, "weight_payload_bytes_at_width": 231211008, "independent_quant_s": null, "shared_parent_total_s": 180.46086086917785, "reconstruct_s": 28.42206705591525, "prefill_ms_p50": 843.3832669979893, "decode_ms_per_token_p50": 159.0430724372709}
+{"bits": 4, "method": "symmetric-row", "perplexity": 77.82542070728866, "delta_perplexity": 45.193384440419, "agreement": 0.5332185048609972, "last_token_kl": 0.797296442091465, "weight_payload_bytes_at_width": 221577216, "independent_quant_s": 25.42667650707881, "shared_parent_total_s": null, "reconstruct_s": 23.148993022099603, "prefill_ms_p50": 828.481404503691, "decode_ms_per_token_p50": 162.94410237605916}
+{"bits": 4, "method": "symmetric-g32", "perplexity": 41.993527601338975, "delta_perplexity": 9.36149133446932, "agreement": 0.7271161377429962, "last_token_kl": 0.2505345814024622, "weight_payload_bytes_at_width": 275251200, "independent_quant_s": 26.695184502197662, "shared_parent_total_s": null, "reconstruct_s": 23.67708755991771, "prefill_ms_p50": 811.1643504962558, "decode_ms_per_token_p50": 169.39758075204736}
+{"bits": 8, "method": "nested", "perplexity": 32.652719607141755, "delta_perplexity": 0.02068334027210028, "agreement": 0.9872047305107117, "last_token_kl": 0.0004997544693878808, "weight_payload_bytes_at_width": 616562688, "independent_quant_s": null, "shared_parent_total_s": 180.46086086917785, "reconstruct_s": 59.60643010804779, "prefill_ms_p50": 880.0802020123228, "decode_ms_per_token_p50": 170.7652718123427}
+{"bits": 8, "method": "symmetric-row", "perplexity": 33.287684593110185, "delta_perplexity": 0.6556483262405308, "agreement": 0.9640748146921396, "last_token_kl": 0.0032120228584062716, "weight_payload_bytes_at_width": 441778176, "independent_quant_s": 26.673743028077297, "shared_parent_total_s": null, "reconstruct_s": 25.74009115519584, "prefill_ms_p50": 795.6462974980241, "decode_ms_per_token_p50": 161.79941631162365}
+{"bits": 8, "method": "symmetric-g32", "perplexity": 32.95595028936377, "delta_perplexity": 0.3239140224941153, "agreement": 0.9741633981466293, "last_token_kl": 0.0009953353375067309, "weight_payload_bytes_at_width": 495452160, "independent_quant_s": 27.359259075834416, "shared_parent_total_s": null, "reconstruct_s": 26.68294413408148, "prefill_ms_p50": 838.826875507948, "decode_ms_per_token_p50": 158.27901912416564}
+{"bits": 3, "method": "nested", "perplexity": 55.005354282468026, "delta_perplexity": 22.37331801559837, "agreement": 0.6311515737324953, "last_token_kl": 0.5046534378780052, "weight_payload_bytes_at_width": 170655744, "independent_quant_s": null, "shared_parent_total_s": 180.46086086917785, "reconstruct_s": 21.993291104095988, "prefill_ms_p50": 853.9948440011358, "decode_ms_per_token_p50": 157.63896106363973}
+{"bits": 3, "method": "symmetric-row", "perplexity": 62709.946316134825, "delta_perplexity": 62677.314279867955, "agreement": 0.042814961285330355, "last_token_kl": 9.243217870593071, "weight_payload_bytes_at_width": 166526976, "independent_quant_s": 24.17953926001792, "shared_parent_total_s": null, "reconstruct_s": 23.076460167998448, "prefill_ms_p50": 829.1474145080429, "decode_ms_per_token_p50": 166.7190495008981}
+{"bits": 3, "method": "symmetric-g32", "perplexity": 153.53574190457306, "delta_perplexity": 120.90370563770341, "agreement": 0.39763779751956463, "last_token_kl": 1.9091654333751649, "weight_payload_bytes_at_width": 220200960, "independent_quant_s": 27.730604223208502, "shared_parent_total_s": null, "reconstruct_s": 24.09556475689169, "prefill_ms_p50": 805.5186404963024, "decode_ms_per_token_p50": 167.50246599985985}
+{"bits": 5, "method": "nested", "perplexity": 33.72112811136185, "delta_perplexity": 1.089091844492195, "agreement": 0.897883852943778, "last_token_kl": 0.027050200427765958, "weight_payload_bytes_at_width": 297271296, "independent_quant_s": null, "shared_parent_total_s": 180.46086086917785, "reconstruct_s": 37.158803274913225, "prefill_ms_p50": 852.0282344979933, "decode_ms_per_token_p50": 171.22930137520598}
+{"bits": 5, "method": "symmetric-row", "perplexity": 39.32439673263416, "delta_perplexity": 6.692360465764509, "agreement": 0.7731299214065075, "last_token_kl": 0.1791472678014543, "weight_payload_bytes_at_width": 276627456, "independent_quant_s": 24.86036739105475, "shared_parent_total_s": null, "reconstruct_s": 23.835922708996804, "prefill_ms_p50": 815.304671501508, "decode_ms_per_token_p50": 161.18597850072547}
+{"bits": 5, "method": "symmetric-g32", "perplexity": 34.149433015910176, "delta_perplexity": 1.5173967490405218, "agreement": 0.8575295303016901, "last_token_kl": 0.05777573695377214, "weight_payload_bytes_at_width": 330301440, "independent_quant_s": 26.10658964619506, "shared_parent_total_s": null, "reconstruct_s": 24.654265043820487, "prefill_ms_p50": 812.4748620030005, "decode_ms_per_token_p50": 158.82032824993075}
+{"bits": 6, "method": "nested", "perplexity": 32.83996928955229, "delta_perplexity": 0.20793302268263858, "agreement": 0.947342524304986, "last_token_kl": 0.00927452164251008, "weight_payload_bytes_at_width": 374341632, "independent_quant_s": null, "shared_parent_total_s": 180.46086086917785, "reconstruct_s": 39.465216803277144, "prefill_ms_p50": 885.2046480024001, "decode_ms_per_token_p50": 182.4175786896376}
+{"bits": 6, "method": "symmetric-row", "perplexity": 34.10656837125903, "delta_perplexity": 1.4745321043893753, "agreement": 0.8686023633927107, "last_token_kl": 0.04241558373905718, "weight_payload_bytes_at_width": 331677696, "independent_quant_s": 27.20688630992663, "shared_parent_total_s": null, "reconstruct_s": 24.580485792073887, "prefill_ms_p50": 848.9976974960882, "decode_ms_per_token_p50": 169.2238096256915}
+{"bits": 6, "method": "symmetric-g32", "perplexity": 33.805089753329064, "delta_perplexity": 1.173053486459409, "agreement": 0.9281495995819569, "last_token_kl": 0.015975526664988138, "weight_payload_bytes_at_width": 385351680, "independent_quant_s": 29.40144669811707, "shared_parent_total_s": null, "reconstruct_s": 25.359789167909184, "prefill_ms_p50": 796.9106179953087, "decode_ms_per_token_p50": 169.22703106320114}
+{"bits": 7, "method": "nested", "perplexity": 32.701126914310855, "delta_perplexity": 0.0690906474412003, "agreement": 0.9739173352718353, "last_token_kl": 0.002205935023312122, "weight_payload_bytes_at_width": 473432064, "independent_quant_s": null, "shared_parent_total_s": 180.46086086917785, "reconstruct_s": 42.17242105686455, "prefill_ms_p50": 840.4128039837815, "decode_ms_per_token_p50": 170.08472868837998}
+{"bits": 7, "method": "symmetric-row", "perplexity": 33.53079598884347, "delta_perplexity": 0.8987597219738177, "agreement": 0.9315944872796535, "last_token_kl": 0.013316479317836638, "weight_payload_bytes_at_width": 386727936, "independent_quant_s": 26.35512491693953, "shared_parent_total_s": null, "reconstruct_s": 23.877068238012725, "prefill_ms_p50": 825.146830000449, "decode_ms_per_token_p50": 174.337544312948}
+{"bits": 7, "method": "symmetric-g32", "perplexity": 33.0665182949724, "delta_perplexity": 0.4344820281027424, "agreement": 0.9586614277213812, "last_token_kl": 0.003928408792944538, "weight_payload_bytes_at_width": 440401920, "independent_quant_s": 29.540034285077127, "shared_parent_total_s": null, "reconstruct_s": 25.19899082975462, "prefill_ms_p50": 894.6025894983904, "decode_ms_per_token_p50": 181.90620506175037}
