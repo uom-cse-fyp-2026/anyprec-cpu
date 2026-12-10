@@ -1,0 +1,6 @@
+{
+  "calibration_s": 70.66497430298477,
+  "jit_warmup_s": 9.096462549001444,
+  "seed_and_five_upscales_s": 30.434564728086116,
+  "resident_parent_bytes": 787218432
+}
