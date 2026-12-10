@@ -1,0 +1,62 @@
+set shell := ["sh", "-eu", "-c"]
+
+export UV_PROJECT_ENVIRONMENT := ".venv"
+export GIT_TERMINAL_PROMPT := "0"
+export PYTHONNOUSERSITE := "1"
+
+default:
+    @just --list
+
+# One-time maintainer operation for the initial source export.
+init:
+    sh scripts/initialize.sh
+
+# Synchronize the locked environment, initialize the gitlink and verify the model.
+build: _upstream download
+
+[private]
+_upstream:
+    @test "$(git ls-files --stage -- third_party/any-precision-llm | cut -d ' ' -f1)" = 160000 || { echo "Missing upstream gitlink. For the initial source export run just init." >&2; exit 1; }
+    git submodule update --init --checkout -- third_party/any-precision-llm
+
+[private]
+_env:
+    @test -f uv.lock || { echo "Missing uv.lock. Run uv lock once on the Linux VM before just build." >&2; exit 1; }
+    uv sync --locked --group dev
+
+# Verify local files and fetch missing or damaged model weights.
+download: _env
+    .venv/bin/python -m anyprec download
+
+# Print host, environment and cached model information.
+info: _env
+    .venv/bin/python -m anyprec info
+
+# Check greedy decoding against a direct forward pass on CPU.
+smoke: _env
+    .venv/bin/python -m anyprec smoke
+
+# Run the offline tests, including a tiny Qwen3 checkpoint.
+test: _env
+    .venv/bin/python -m pytest
+
+# Run Ruff lint rules.
+lint: _env
+    .venv/bin/ruff check anyprec tests
+
+# Apply Ruff formatting to project Python sources.
+format: _env
+    .venv/bin/ruff format anyprec tests
+
+# Check lint, formatting and tests.
+check: lint _format_check test
+
+[private]
+_format_check: _env
+    .venv/bin/ruff format --check anyprec tests
+
+# Clear development-tool caches and generated Python bytecode.
+clean:
+    rm -rf -- .pytest_cache .ruff_cache
+    find anyprec tests -type f -path '*/__pycache__/*.pyc' -delete
+    find anyprec tests -depth -type d -name __pycache__ -empty -delete

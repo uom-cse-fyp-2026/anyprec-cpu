@@ -1,0 +1,18 @@
+repo_id = "Qwen/Qwen3-0.6B-Base"
+revision = "da87bfb608c14b7cf20ba1ce41287e8de496c0cd"
+seed = 42
+prompt = "The capital of France is"
+files = [
+    "config.json",
+    "generation_config.json",
+    "tokenizer_config.json",
+    "tokenizer.json",
+    "merges.txt",
+    "vocab.json",
+    "LICENSE",
+]
+
+# Keys are filenames in this revision. List every shard for a sharded checkpoint
+# and include model.safetensors.index.json in files.
+[weights]
+"model.safetensors" = "cd2a512003e2f9f3cd3c32a9c3573f820bb28c940f73c57b1ddaa983d9223eba"
