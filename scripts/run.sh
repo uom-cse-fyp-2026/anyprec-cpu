@@ -33,7 +33,7 @@ case "$1" in
         step environment uv sync --locked --group dev --group pilot
         export NUMBA_CACHE_DIR="$dir/../numba-cache"
         mkdir -p -- "$NUMBA_CACHE_DIR"
-        step preflight .venv/bin/python -m pytest -q tests/test_quantizers.py tests/test_measure.py
+        step preflight .venv/bin/python -m pytest -q tests/test_quantizers.py tests/test_measure.py tests/test_checkpoint.py
         step download .venv/bin/python -m anyprec download
         step comparison .venv/bin/python -m anyprec.pilot "$dir"
         ;;

@@ -6,6 +6,7 @@ import sys
 from dataclasses import dataclass
 from importlib import import_module
 from pathlib import Path
+from types import ModuleType
 
 import numpy as np
 
@@ -70,20 +71,26 @@ class Parent:
         return self.labels.nbytes + sum(table.nbytes for table in self.tables)
 
 
-def nested(w: np.ndarray, sensitivity: np.ndarray, seed: int) -> Parent:
+def upstream_module(name: str) -> ModuleType:
     # Import the pinned standalone numerical module, bypassing the CUDA-facing
     # package initializer. Its normal import name also works with Numba's cache.
     directory = Path(__file__).resolve().parents[1] / "third_party/any-precision-llm"
     directory = directory / "any_precision/quantization"
-    if not (directory / "quantize.py").is_file():
+    source = directory / f"{name}.py"
+    if not source.is_file():
         raise FileNotFoundError("Initialize the upstream submodule with just build")
     sys.path.insert(0, str(directory))
     try:
-        kernel = import_module("quantize")
+        kernel = import_module(name)
     finally:
         sys.path.pop(0)
-    if Path(kernel.__file__).resolve() != directory / "quantize.py":
-        raise RuntimeError("Unexpected upstream quantizer import location")
+    if Path(kernel.__file__).resolve() != source:
+        raise RuntimeError(f"Unexpected upstream module location for {name}")
+    return kernel
+
+
+def nested(w: np.ndarray, sensitivity: np.ndarray, seed: int) -> Parent:
+    kernel = upstream_module("quantize")
     luts, labels = kernel._seed_and_upscale_layer([sensitivity], [w], 3, 8, 1, seed)
     tables = tuple(table[:, 0, :].astype(np.float16) for table in luts[0])
     if not all(np.isfinite(table).all() for table in tables):

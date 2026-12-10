@@ -15,7 +15,7 @@ flowchart TB
     Weights --> Ref["Original FP32 weights"]
     Train --> Grad["Squared-gradient sensitivity"]
     Weights --> Grad
-    Grad --> Parent["Any-Precision<br/>W3 seed → W8 parent"]
+    Grad --> Parent["Saved W8 parent<br/>8 bitplanes + W3–W8 centroid tables"]
     Weights --> Sym["Prototype 00 symmetric<br/>per row and groups of 32"]
     Parent --> Widths["Reconstruct W3–W8"]
     Sym --> Widths
@@ -41,7 +41,7 @@ flowchart TB
 
 ## Run on the VM
 
-Use x86-64 Linux (glibc 2.28+), Git, `uv`, `just`, Bash, tmux, GNU coreutils and util-linux. A planning estimate for the pilot is **8 vCPUs, 12–16 GiB RAM and 6 GiB free disk**. Actual resource use depends on the VM.
+Use x86-64 Linux (glibc 2.28+), Git, `uv`, `just`, Bash, tmux, GNU coreutils and util-linux. A planning estimate for the pilot is **8 vCPUs, 12–16 GiB RAM and 8 GiB free disk**. Allow additional disk space for each parent you keep.
 
 ```bash
 git clone https://github.com/uom-cse-fyp-2026/anyprec-cpu.git
@@ -63,7 +63,18 @@ For an existing clone, run `git pull --ff-only` first. The pilot sets up the loc
 | CPU inference | Batch-one prefill and cached decode on reconstructed FP32 weights |
 | Storage | Codes plus scales or centroids at each width, and total resident parent size |
 
-Results appear under `artifacts/runs/<run-id>/`. A deadline preserves completed rows. Packed CPU kernel latency is a later milestone. VM measurements are pending.
+Results appear under `artifacts/runs/<run-id>/`. A deadline preserves completed rows. The pilot reconstructs dense FP32 weights from the saved planes. Packed CPU kernel latency is a later milestone.
+
+### Reload the parent offline
+
+A new pilot writes a standalone checkpoint to `<run-dir>/parent/` before the full-model sweep. Copy the whole directory to reuse its bitplanes, centroid tables, tokenizer and remaining weights. Pick a width from 3 to 8:
+
+```bash
+just parent-smoke 4                    # most recent job, if it produced a parent
+just parent-smoke 8 /path/to/parent    # explicit checkpoint, no calibration
+```
+
+Older run reports contain measurements only. Run `just pilot` once on the updated version to generate a checkpoint. `just push-results` publishes the reports and leaves the checkpoint on the VM. [Checkpoint layout and Python loader](docs/architecture.md#persistent-parent-checkpoint)
 
 Run `just push-results` on the VM to publish all finished pilots to `results/pilots/<run-id>/` on GitHub `main`. A recorded exit code marks a run as finished, including timeouts. The command uploads the available JSON files, log, stage and exit code. It scans the default run directory, the configured artifact directory and the latest job's directory. Repeating it with identical results creates no new commit.
 
@@ -74,6 +85,7 @@ Publishing uses your Git author identity and push access to `origin/main`. The c
 | Command | Purpose |
 | --- | --- |
 | `just pilot` · `just results` | Start the comparison or read completed measurements |
+| `just parent-smoke BITS [DIRECTORY]` | Reload the saved parent offline and predict a token |
 | `just push-results` | Publish completed and timed-out pilot results to GitHub `main` |
 | `just status` · `just attach` | Inspect or attach to the most recent background job |
 | `just run` | Verify the environment, model, FP32 smoke test and quality checks in tmux |

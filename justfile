@@ -16,6 +16,11 @@ run task="baseline":
 pilot:
     @bash scripts/run.sh start pilot
 
+# Load a saved standalone parent at W3-W8 and predict one token offline.
+parent-smoke bits="4" directory="":
+    @test -x .venv/bin/python || { echo "Prepare the project environment first." >&2; exit 1; }
+    @.venv/bin/python -m anyprec.checkpoint "$1" "$2"
+
 # Read completed comparisons while the pilot runs or after its deadline.
 results:
     @test -x .venv/bin/python || { echo "Environment pending. See just status."; exit 1; }

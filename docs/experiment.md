@@ -34,7 +34,7 @@ Timing uses batch size one, a warm-up and two measured passes over four fixed he
 | `summary.json` | Every completed full-model arm, updated atomically |
 | `<method>-w<bits>.json` | Per-window quality and raw timing measurements for that arm |
 
-Storage excludes unchanged tensors, allocator overhead and file headers. Symmetric storage counts actual packed arrays and scales. Nested per-width storage is the calculated plane-prefix size plus that width's centroid table. The resident parent measurement counts the actual byte indices and all six FP16 tables.
+Per-width storage counts the packed payload plus its scales or centroids. The nested parent stores eight physical planes and six FP16 tables. `parent-cost.json` separates projection payload size from the complete on-disk checkpoint size, which also includes the unchanged model state, tokenizer and headers. The nested preparation time includes calibration, parent fitting and writing and verifying the packed projections. Checkpoint finalization is timed separately. Dense reconstruction timing now includes reading each requested plane prefix and LUT from disk.
 
 ## Larger study
 

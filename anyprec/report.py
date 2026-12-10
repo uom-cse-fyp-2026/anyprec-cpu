@@ -14,6 +14,8 @@ def main() -> None:
     if (directory / "task").read_text().strip() != "pilot":
         raise SystemExit("The latest job is a baseline. Start the comparison with just pilot.")
     print(directory)
+    if (directory / "parent/parent.json").is_file():
+        print(f"Saved W3-W8 parent: {directory / 'parent'}")
     fp32 = directory / "fp32.json"
     if fp32.exists():
         print(f"FP32 perplexity {json.loads(fp32.read_text())['perplexity']:.4f}")
