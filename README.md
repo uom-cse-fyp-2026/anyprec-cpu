@@ -65,11 +65,16 @@ For an existing clone, run `git pull --ff-only` first. The pilot sets up the loc
 
 Results appear under `artifacts/runs/<run-id>/`. A deadline preserves completed rows. Packed CPU kernel latency is a later milestone. VM measurements are pending.
 
+Run `just push-results` on the VM to publish all finished pilots to `results/pilots/<run-id>/` on GitHub `main`. A recorded exit code marks a run as finished, including timeouts. The command uploads the available JSON files, log, stage and exit code. It scans the default run directory, the configured artifact directory and the latest job's directory. Repeating it with identical results creates no new commit.
+
+Publishing uses your Git author identity and push access to `origin/main`. The commit is built on the remote tip and leaves your checkout and staging area intact. If another push advances `main` during publication, rerun `just push-results`.
+
 ## Commands
 
 | Command | Purpose |
 | --- | --- |
 | `just pilot` · `just results` | Start the comparison or read completed measurements |
+| `just push-results` | Publish completed and timed-out pilot results to GitHub `main` |
 | `just status` · `just attach` | Inspect or attach to the most recent background job |
 | `just run` | Verify the environment, model, FP32 smoke test and quality checks in tmux |
 | `just build` · `just download` | Sync the locked environment and prepare the submodule/model, or fetch the model alone |

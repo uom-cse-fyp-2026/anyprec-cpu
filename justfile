@@ -21,6 +21,10 @@ results:
     @test -x .venv/bin/python || { echo "Environment pending. See just status."; exit 1; }
     @.venv/bin/python -m anyprec.report
 
+# Publish finished pilot runs, including partial results after a timeout.
+push-results:
+    @bash scripts/push-results.sh
+
 # Attach to the current run, or show the last output if it has finished.
 attach:
     @bash scripts/run.sh attach
