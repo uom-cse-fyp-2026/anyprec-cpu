@@ -2,8 +2,8 @@
 
 #include <algorithm>
 #include <array>
-#include <bit>
 #include <cmath>
+#include <cstring>
 #include <limits>
 
 namespace anyprec {
@@ -16,7 +16,12 @@ float from_half(std::uint16_t h) noexcept {
         return sign ? -magnitude : magnitude;
     }
     const unsigned e = exponent == 31 ? 255 : exponent + 112;
-    return std::bit_cast<float>(sign | (e << 23) | (fraction << 13));
+    const std::uint32_t bits = sign | (e << 23) | (fraction << 13);
+    static_assert(sizeof(float) == sizeof(bits) && std::numeric_limits<float>::is_iec559);
+    // GCC 9's libstdc++ lacks bit_cast. Copy the IEEE representation without aliasing.
+    float value;
+    std::memcpy(&value, &bits, sizeof(value));
+    return value;
 }
 
 namespace {
