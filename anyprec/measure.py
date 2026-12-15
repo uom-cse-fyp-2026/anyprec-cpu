@@ -1,13 +1,21 @@
 from __future__ import annotations
 
+import json
 import math
 from dataclasses import dataclass
+from pathlib import Path
 from statistics import mean
 from time import perf_counter
 
 import numpy as np
 import torch
 from transformers import PreTrainedModel
+
+
+def save(path: Path, data: object) -> None:
+    temporary = path.with_suffix(".tmp")
+    temporary.write_text(json.dumps(data, indent=2, allow_nan=False) + "\n")
+    temporary.replace(path)
 
 
 @dataclass

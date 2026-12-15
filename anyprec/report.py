@@ -11,7 +11,16 @@ def main() -> None:
     if not latest.exists():
         raise SystemExit("No run recorded. Start the comparison with just pilot.")
     directory = Path(latest.read_text().strip())
-    if (directory / "task").read_text().strip() != "pilot":
+    task = (directory / "task").read_text().strip()
+    if task in {"native-evaluate", "benchmark"}:
+        print(directory)
+        for path in sorted(directory.glob("*-w*.json")):
+            data = json.loads(path.read_text())
+            if "trials" in data:
+                del data["trials"]
+            print(path.stem, json.dumps(data))
+        return
+    if task != "pilot":
         raise SystemExit("The latest job is a baseline. Start the comparison with just pilot.")
     print(directory)
     if (directory / "parent/parent.json").is_file():

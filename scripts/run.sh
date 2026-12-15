@@ -51,7 +51,12 @@ case "$1" in
         if [[ ! -f uv.lock ]]; then
             step lock uv lock
         fi
-        if [[ $task == baseline ]]; then
+        if [[ $task == benchmark || $task == native-evaluate ]]; then
+            step environment just _env
+            step native just native
+            step unit-tests bash -c 'cd build && ctest --output-on-failure'
+            step "$task" .venv/bin/python -m anyprec.experiment "$task" --output "$dir"
+        elif [[ $task == baseline ]]; then
             for phase in build info smoke check; do step "$phase" just "$phase"; done
         else
             step "$task" just "$task"
@@ -60,9 +65,17 @@ case "$1" in
     start)
         task=$2
         case "$task" in
-            baseline|pilot|build|download|smoke|check|test) ;;
-            *) die "Choose baseline, pilot, build, download, smoke, check or test." ;;
+            benchmark|native-evaluate|baseline|pilot|build|download|smoke|check|test) ;;
+            *) if [[ -d $task && -z ${3:-} ]]; then
+                   export ANYPREC_PARENT="$task"
+                   task=benchmark
+               else
+                   die "Choose benchmark, native-evaluate, baseline, pilot, build, download, smoke, check or test."
+               fi ;;
         esac
+        if [[ -n ${3:-} ]]; then
+            export ANYPREC_PARENT="$3"
+        fi
         command -v tmux >/dev/null || die "Install tmux on the VM to start a background run."
         command -v flock >/dev/null || die "Install util-linux on the VM for flock."
         mkdir -p -- "$state"

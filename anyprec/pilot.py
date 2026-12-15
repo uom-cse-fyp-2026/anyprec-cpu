@@ -20,17 +20,11 @@ from .__main__ import info
 from .checkpoint import PackedMatrix, finish_checkpoint, projection_layers, sha256, write_matrix
 from .config import ROOT, load
 from .corpus import DATASET, REVISION, samples
-from .measure import quality, timing
+from .measure import quality, save, timing
 from .model import snapshot
 from .quantizers import nested, symmetric
 
 ORDER = (4, 8, 3, 5, 6, 7)
-
-
-def save(path: Path, data: object) -> None:
-    temporary = path.with_suffix(".tmp")
-    temporary.write_text(json.dumps(data, indent=2, allow_nan=False) + "\n")
-    temporary.replace(path)
 
 
 def calibrate(

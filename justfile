@@ -8,9 +8,28 @@ export PYTHONNOUSERSITE := "1"
 default:
     @just --list
 
-# Start the complete VM baseline or one named stage in detached tmux.
-run task="baseline":
-    @bash scripts/run.sh start "$1"
+# Benchmark a saved parent in tmux. Use 'just run baseline' for the old baseline.
+run task="benchmark" directory="":
+    @bash scripts/run.sh start "$1" "$2"
+
+# Compare logits and perplexities on the saved pilot windows in tmux.
+native-evaluate directory="":
+    @bash scripts/run.sh start native-evaluate "$1"
+
+# Generate text offline using the native v1 kernel.
+infer bits prompt directory="" tokens="64": _env native
+    @.venv/bin/python -m anyprec.infer "$1" "$2" "$3" "$4"
+
+# Configure the portable C++20 library and let Ninja rebuild changed sources.
+native:
+    @test -f build/build.ninja || cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+    cmake --build build
+
+# Verify the C++ kernel, Python bindings and an available saved projection.
+native-test directory="": _env native
+    (cd build && ctest --output-on-failure)
+    .venv/bin/python -m anyprec.experiment projection "$1"
+    .venv/bin/python -m pytest -q tests/test_native.py
 
 # Compare W3–W8 on the VM with a two-hour wall-clock budget.
 pilot:
@@ -43,7 +62,7 @@ init:
     sh scripts/initialize.sh
 
 # Synchronize the locked environment, initialize the gitlink and verify the model.
-build: _upstream download
+build: _upstream native download
 
 [private]
 _upstream:
@@ -52,8 +71,8 @@ _upstream:
 
 [private]
 _env:
-    @test -f uv.lock || { echo "Missing uv.lock. Run uv lock once on the Linux VM before just build." >&2; exit 1; }
-    uv sync --locked --group dev
+    @test -f uv.lock || uv lock
+    uv sync --locked --group dev --inexact
 
 # Verify local files and fetch missing or damaged model weights.
 download: _env
@@ -68,7 +87,8 @@ smoke: _env
     .venv/bin/python -m anyprec smoke
 
 # Run the offline tests, including a tiny Qwen3 checkpoint.
-test: _env
+test: _env native
+    (cd build && ctest --output-on-failure)
     .venv/bin/python -m pytest
 
 # Run Ruff lint rules.
@@ -88,6 +108,7 @@ _format_check: _env
 
 # Clear development-tool caches and generated Python bytecode.
 clean:
+    @if test -f build/build.ninja; then cmake --build build --target clean; fi
     rm -rf -- .pytest_cache .ruff_cache
     find anyprec tests -type f -path '*/__pycache__/*.pyc' -delete
     find anyprec tests -depth -type d -name __pycache__ -empty -delete

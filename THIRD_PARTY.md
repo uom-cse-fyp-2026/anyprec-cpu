@@ -12,3 +12,5 @@ The pilot imports the upstream numerical module from the pinned submodule. The Q
 WikiText-103 supplies calibration and evaluation text. The dataset card records CC BY-SA 3.0 and GFDL terms. Sample manifests contain tokenized corpus excerpts and should retain dataset attribution if shared. [Dataset and licensing](https://huggingface.co/datasets/Salesforce/wikitext)
 
 Installed distributions retain their own notices. The team has not selected a license for its original code.
+
+The C++20 inference code is a project-owned implementation of the execution strategy in Park et al., Section 5. Its addressing follows the pinned SNU-ARC packer. The CUDA sources remain in the original submodule under their MIT license. See [architecture](docs/architecture.md#native-execution) for the implementation references.

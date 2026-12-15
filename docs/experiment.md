@@ -21,7 +21,7 @@ The pilot draws 16 calibration windows of 128 tokens from distinct qualifying pa
 
 Perplexity uses all within-window next-token targets. Agreement compares their argmax IDs against FP32. KL compares the full next-token distributions at the final position of each window. The early projection comparison uses the original activation rows and reference output of block 0's key projection. Full-model results include propagated errors from all target layers.
 
-Timing uses batch size one, a warm-up and two measured passes over four fixed held-out windows. Each default timing trial prefills 120 tokens, then advances the KV cache with eight identical teacher-forced tokens. Measurements exclude tokenization, model loading and weight preparation. Median and p95 describe these pilot observations. A larger timing study should use more prompts and repeats. These are dense CPU measurements; the packed-kernel milestone will measure native low-bit execution.
+Timing uses batch size one, a warm-up and two measured passes over four fixed held-out windows. Each default timing trial prefills 120 tokens, then advances the KV cache with eight identical teacher-forced tokens. Measurements exclude tokenization, model loading and weight preparation. Median and p95 describe these pilot observations. A larger timing study should use more prompts and repeats. These pilot timings cover dense CPU execution. The separate native jobs below use autoregressive decoding.
 
 ## Saved evidence
 
@@ -46,3 +46,36 @@ ANYPREC_CAL_WINDOWS=256 ANYPREC_EVAL_WINDOWS=0 ANYPREC_WINDOW=512 \
 ```
 
 `ANYPREC_THREADS` overrides the default of up to eight available CPU threads. `ANYPREC_SEED` defaults to 42. Run repeated seeds and use paired sequence-level uncertainty intervals before drawing a publication-level conclusion. Report actual packed prefill and decode speed only after the native kernels pass numerical checks.
+
+## Native experiments
+
+Run `just native-test` on the Linux host first. CTest checks all 65,536 half encodings and recovers the exact centroid index with one-hot inputs, including partial warps and exactly sized prefix buffers. With a saved parent the next check runs the real layer-0 key projection at every width on one and 17 seeded vectors. The Python tests cover noncontiguous activations, native and sequential outputs, concurrency, invalid arguments, tiny Qwen3 generation, selection and a mixed-precision cache. The existing upstream packer tests require the pilot dependency group and submodule.
+
+### Quality gate
+
+`just native-evaluate` uses every original held-out token window. It verifies the SHA-256 of the pilot's `samples.json` against `parent.json`. For a copied parent supply `ANYPREC_SAMPLES`. No resampling is permitted. The job keeps reference models in memory for comparisons, so its memory footprint is unsuitable for inference claims.
+
+- Exact checks apply to bit permutation, indices and finite FP16 conversion. The actual projection relative L2 limit is 2e-5. FP32 serial sums and BLAS reductions can round differently, especially around cancellation.
+- Full-logit relative L2 includes every vocabulary entry and position, pooled across windows. The initial limit is 5e-4 to allow error propagation through 28 blocks. Perplexity uses summed next-token cross-entropy divided by the number of targets. Its relative deviation limit is 1e-3. These are provisional engineering thresholds, pending VM validation.
+- Each `quality-wB.json` records the dense, scalar and sequential scores, plus original FP32 if cached. A failed tolerance stops the sweep after saving that row. Argmax agreement excludes the last position of each window. Near ties can change the winner.
+
+### Timing and memory
+
+After the checks pass, `just run` launches detached jobs serially. Each method and width runs in a fresh process. The coordinator hashes the checkpoint once. The original model is included once if the pinned snapshot is already cached and verified. Each width compares dense reconstruction, direct scalar execution and a conventional sequential non-uniform control. The optimized native arm remains deferred until the scalar path is validated.
+
+| Setting | Default |
+| --- | --- |
+| `ANYPREC_BITS` | `3,4,5,6,7,8` |
+| `ANYPREC_THREADS` | Up to eight CPUs within the process affinity mask |
+| `ANYPREC_REPEATS` | Three trials after a short warm-up |
+| `ANYPREC_DECODE` | 128 cached autoregressive steps after the first generated token |
+| `ANYPREC_PERF` | Probe Linux perf when installed. Set to 0 to disable |
+| `ANYPREC_EVENTS` | cycles, instructions, cache references and misses. Override with events exposed by the host PMU |
+
+The benchmark uses the first saved evaluation window, or the configured text prompt when only the standalone parent is available. All methods receive identical prompt IDs. Greedy decoding feeds each prediction back into the cache for a fixed number of steps, even after EOS. A warm-up covers prefill and up to eight steps. TTFT includes prefill and the first argmax. Timed decode includes the model, cache update and greedy selection. It excludes tokenization and printing.
+
+Each run writes `native.json`, projection checks and atomic per-method JSON files under the normal run directory. The worker reports library initialization, loading (including dense reconstruction or control conversion), steady RSS after loading and after trials, Linux peak RSS through the trials, throughput, p50/p95 latency, raw trials and generated IDs. Isolated layer-0 key projection times include binding overhead. Switch samples time changing all scalar views to another precision and back, excluding the next forward. Mapping can defer page faults until inference. Verification and earlier trials may warm the page cache.
+
+Optional perf CSVs cover the entire worker including setup, warm-up and microbenchmarks. Inspect unsupported or multiplexed counters before interpretation. Cache misses do not measure DRAM bytes. Direct traffic measurements need appropriate host events and permissions. No proportional bandwidth or speedup assumption is made.
+
+Use `just status`, `just attach` and `just results` for the current job. The original `just push-results` continues to publish pilot reports only. Native measurements stay local.

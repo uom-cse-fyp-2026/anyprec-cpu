@@ -36,3 +36,7 @@ All paths below are relative to `third_party/any-precision-llm`.
 ## Pilot integration
 
 The VM pilot calls the pinned seed/upscaling routine on each Qwen3 projection using project-owned calibration and module selection. The early key-projection comparison checks weight reconstructions against the original FP32 projection at six widths. Full-model evaluations then measure propagated error. The [experiment protocol](experiment.md) defines the sampling, costs, metrics and limits of the dense execution timings.
+
+## Native v1 execution
+
+The CPU module consumes the pinned packer's existing partial-warp ordering. It shares the original codebooks and replaces the CUDA-specific lookup and reduction with portable C++20. The [native architecture](architecture.md#native-execution) describes the addressing and safe precision switches. The [validation protocol](experiment.md#native-experiments) separates the previous dense results from the new experiments.
