@@ -7,7 +7,8 @@ upstream=third_party/any-precision-llm
 origin=https://github.com/uom-cse-fyp-2026/anyprec-cpu.git
 
 if [ ! -e .git ]; then
-    git init -b main .
+    git init .
+    git symbolic-ref HEAD refs/heads/main
 fi
 if [ "$(git rev-parse --show-toplevel)" != "$(pwd -P)" ]; then
     echo "Run initialization inside the independent anyprec-cpu repository." >&2

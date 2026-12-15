@@ -22,7 +22,8 @@ def test_publish_finished_pilots(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
         return subprocess.check_output(["bash", "scripts/push-results.sh"], cwd=repo, text=True)
 
     git("init", "--bare", str(remote))
-    git("init", "-b", "main")
+    git("init")
+    git("symbolic-ref", "HEAD", "refs/heads/main")
     git("config", "user.name", "Test")
     git("config", "user.email", "test@example.invalid")
     git("add", "scripts")
