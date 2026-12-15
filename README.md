@@ -1,133 +1,245 @@
 # NeuroMinds · Any-Precision CPU
 
-Run **Qwen3-0.6B-Base** on a CPU from one **W3–W8** parent. The native C++20 path reads the selected SNU bitplanes and FP16 centroids with FP32 arithmetic. The original dense pilot compares Any-Precision LLM with Prototype 00.
+Run **Qwen3-0.6B-Base** on a Linux CPU and compare how weight precision affects text quality, speed and memory use. No GPU or CUDA is required.
 
-**Validation pending on Linux.** Published pilot timings cover dense reconstruction and execution. No native speedup has been established.
+A **parent** is one saved model that supports six weight precisions. **W4** means four bits per quantized weight. You can switch from W3 through W8 without creating six models. The native code uses FP32 arithmetic at every width.
+
+| I want to… | Where to start |
+| --- | --- |
+| Run this for the first time | [Install the tools](#1-install-the-tools), then [create a parent](#create-a-parent) |
+| Use a model someone already prepared | [Reuse a parent](#reuse-a-parent), then [generate text](#4-generate-text) |
+| Compare quality and performance | [Run the experiments](#5-run-the-experiments) |
+| Understand how the model works | [Architecture](#architecture) |
+
+## 1. Install the tools
+
+Use **x86-64 Linux**. For the pilot, plan for 8 vCPUs, 12–16 GiB RAM and at least 8 GiB free disk. Each additional pilot stores another parent. The first setup needs internet access.
+
+On Ubuntu or Debian, install Git, the C++ compiler, CMake, Ninja and the background job tools.
+
+```bash
+sudo apt update
+sudo apt install -y git curl ca-certificates build-essential cmake ninja-build tmux util-linux
+```
+
+Use CMake 3.16+ and a compiler with C++20 mode and OpenMP. If you already have `uv` and `just`, skip the next block. Otherwise, use the official [uv installer](https://docs.astral.sh/uv/getting-started/installation/) and [just installer](https://just.systems/man/en/pre-built-binaries.html).
+
+```bash
+mkdir -p "$HOME/.local/bin"
+curl -LsSf https://astral.sh/uv/install.sh | sh
+curl --proto '=https' --tlsv1.2 -sSf https://just.systems/install.sh | bash -s -- --to "$HOME/.local/bin"
+export PATH="$HOME/.local/bin:$PATH"
+uv --version
+just --version
+```
+
+`just` runs project commands. `uv` manages Python 3.11.14 and dependencies in `.venv`. The commands handle environment setup and activation for you.
+
+## 2. Get the code
+
+For a **new checkout**, clone the branch containing the native CPU commands.
+
+```bash
+git clone --branch feature/native-packed-cpu https://github.com/uom-cse-fyp-2026/anyprec-cpu.git
+cd anyprec-cpu
+just
+```
+
+For an **existing checkout**, run these commands from its root instead.
+
+```bash
+git fetch origin
+git switch feature/native-packed-cpu
+git pull --ff-only
+just
+```
+
+You should see a command list including `infer`, `native-test` and `native-evaluate`. Run the rest of this guide from the directory containing `justfile`.
+
+## 3. Choose one way to get a parent
+
+### Create a parent
+
+A fresh clone includes experiment reports. The model weights stay on the machine that generated them. Start a pilot to create your own parent.
+
+```bash
+just pilot
+```
+
+The pilot prepares the environment, downloads the original Qwen3 model and WikiText-103 data, then quantizes all 196 transformer projections. It saves the parent **before** comparing all six widths against the Prototype 00 symmetric quantizer.
+
+**Every `just pilot` creates a new parent.** `just build` prepares the original model and compiles C++ without quantizing it. You can start the pilot directly.
+
+#### Monitor a background job
+
+`just pilot`, `just native-evaluate` and `just run` start in a detached tmux session. You can disconnect from SSH and return later. Only one background job can run per checkout.
+
+```bash
+just status    # Show the current stage, outcome, log path and recent output
+just attach    # Watch live output. Press Ctrl-b, then d to detach
+just results   # Show completed measurements for the latest job
+```
+
+Wait for `Status: succeeded` before starting another job. The default pilot deadline is 120 minutes including setup. If it times out, look for `Saved W3-W8 parent` in `just results`. A completed `parent/` remains usable. A `parent.incomplete/` directory cannot be loaded.
+
+### Reuse a parent
+
+If a pilot already ran on this machine, the loader selects the newest verified parent automatically. This command lists saved parents in the default location.
+
+```bash
+find artifacts/runs -path '*/parent/parent.json'
+```
+
+When moving a model to another VM, copy the **entire** `parent/` directory. Keep the matching `samples.json` next to it for quality evaluation.
+
+```text
+artifacts/runs/<run-id>/
+├── parent/
+│   ├── parent.json           # Checkpoint metadata and integrity hashes
+│   ├── remaining.safetensors # Embeddings, normalization and other parameters
+│   └── …                     # 196 packed projections, tokenizer and configuration
+├── samples.json              # Exact tokens used in this pilot
+└── output.log                # Job progress and errors
+```
+
+For a copy stored elsewhere, replace the example path below. Point to the directory containing `parent.json`. The settings apply to subsequent commands in this shell.
+
+```bash
+export ANYPREC_PARENT="$HOME/my-pilot/parent"
+export ANYPREC_SAMPLES="$HOME/my-pilot/samples.json"
+```
+
+Text generation only needs the parent. If you only have `parent/`, leave `ANYPREC_SAMPLES` unset. Skip `just build` and `just pilot` when reusing a parent. Run `unset ANYPREC_PARENT ANYPREC_SAMPLES` to restore automatic selection.
+
+## 4. Generate text
+
+First, compile the native library and check it against the dense reference. Look for `Passed W3-W8 projection checks`. If the real projection check was skipped, return to step 3.
+
+```bash
+just native-test
+just infer 4 "The capital of France is"
+```
+
+The second command prints the selected parent, loading times and a text continuation. Qwen3-Base completes prompts. Try a different weight precision with the same prompt.
+
+```bash
+just infer 6 "The capital of France is"
+```
+
+The default limit is 64 new tokens. The optional third and fourth arguments select a specific parent directory and a token limit.
+
+```bash
+just infer 4 "Once upon a time" "" 128                        # Default parent
+just infer 4 "Once upon a time" "$HOME/my-pilot/parent" 128  # Copied parent
+```
+
+## 5. Run the experiments
+
+### Check numerical quality
+
+```bash
+just native-evaluate
+```
+
+This checks W3–W8 on the original pilot tokens. It compares the native output with the same weights reconstructed in FP32. It also includes the original pretrained model when a matching verified copy is cached. Use `just status` and `just results`. Look for `"passed": true` at every width before benchmarking.
+
+### Measure speed and memory
+
+After evaluation finishes, choose **one** benchmark. Start with W4 for a shorter run.
+
+```bash
+ANYPREC_BITS=4 just run
+```
+
+For the full W3–W8 comparison, run the following after any previous job finishes.
+
+```bash
+just run
+```
+
+Each method runs in a fresh process. The default is three measured trials with 128 cached generation steps each. Use `just results` to compare the methods.
+
+| Result | Meaning |
+| --- | --- |
+| `dense` | Reconstruct the selected weights in FP32 before inference |
+| `scalar` | Read the selected bitplanes directly in the C++ kernel |
+| `sequential` | Read the same quantized values packed consecutively to measure the effect of layout |
+| `fp32` | Original pretrained model in FP32, when available |
+
+**Reading the results.** Higher tokens per second means faster processing. Lower time to first token means less waiting for the response to start. P95 decode latency shows how long slower token steps take. Peak RSS measures the highest resident memory use. For quality, compare perplexity and next-token agreement on the same samples.
+
+Pilot timings use reconstructed FP32 weights. Use `just run` to measure packed execution. See the [experiment protocol](docs/experiment.md#native-experiments) for tolerances, timing definitions and hardware counters.
+
+## Command reference
+
+| Command | What it does |
+| --- | --- |
+| `just` | List available commands |
+| `just build` | Set up the upstream submodule, native library, Python environment and original weights |
+| `just download` | Download or verify the original pretrained model |
+| `just info` | Show CPU features, package versions and original model availability |
+| `just smoke` | Check one prediction on the original model after `just build` |
+| `just run baseline` | Run build, info, smoke and checks in the background |
+| `just pilot` | Create a new parent and compare quantizers in the background |
+| `just native` | Compile changed C++ sources with CMake and Ninja |
+| `just native-test` | Test native kernels, a saved projection when available and Python integration |
+| `just parent-smoke 4` | Predict one token using the dense W4 reference after environment setup |
+| `just infer 4 "Hello"` | Generate text directly from packed W4 weights |
+| `just native-evaluate` | Compare quality on the pilot's saved tokens in the background |
+| `just run` | Benchmark packed and dense inference in the background |
+| `just status` · `just attach` · `just results` | Check progress, watch live output or read the latest measurements |
+| `just check` | Run lint, formatting checks, C++ tests and Python tests |
+| `just test` · `just lint` · `just format` | Run tests, check Python code or rewrite Python formatting |
+| `just clean` | Clear compiled outputs and development caches while keeping models and results |
+
+## Troubleshooting
+
+| Symptom | What to do |
+| --- | --- |
+| `just` or `uv` is missing after reconnecting | Add `$HOME/.local/bin` to your shell's `PATH` as in step 1 |
+| No valid parent found | Check for `parent/parent.json` and set `ANYPREC_PARENT` to its containing directory |
+| Missing or mismatched samples | Restore the exact `samples.json` from the pilot that created this parent |
+| A run is active | Use `just attach` or `just status` and wait before launching the next job |
+| A job failed | Read the last lines and the full `output.log` path shown by `just status` |
+
+Set `ANYPREC_ARTIFACT_DIR` to change where runs are stored and discovered. Set `ANYPREC_MODEL_DIR` to move the download cache location. The defaults are `artifacts/` and `models/`. To limit CPU use for a run, try `ANYPREC_THREADS=4 just run`.
+
+## Publish pilot results
+
+**Maintainers only.** `just push-results` pushes all finished pilot reports, including partial results from timed-out runs, to `origin/main` under `results/pilots/`. Review the logs and JSON files before publishing. The command requires Git author details and push access. It leaves checkpoints, native benchmark results and your staging area untouched.
 
 ## Architecture
 
 ```mermaid
 flowchart TB
-    VM["Linux CPU · uv + PyTorch"] --> Run["just pilot · detached tmux"]
-    Run --> Model["Pinned Qwen3-0.6B-Base<br/>verified safetensors"]
-    Run --> Data["Pinned WikiText-103<br/>seeded token windows"]
-    Model --> Weights["28 blocks · 7 projections each"]
-    Data --> Train["Calibration · train split"]
-    Data --> Eval["Evaluation · held-out test split"]
-    Weights --> Ref["Original FP32 weights"]
-    Train --> Grad["Squared-gradient sensitivity"]
-    Weights --> Grad
-    Grad --> Parent["Saved W8 parent<br/>8 bitplanes + W3–W8 centroid tables"]
-    Weights --> Sym["Prototype 00 symmetric<br/>per row and groups of 32"]
-    Parent --> Native["Selected planes + one FP16 table<br/>C++20 · 196 projections"]
-    Native --> Generation["Packed prefill + cached decode<br/>FP32 accumulation"]
-    Generation --> Verify["Compare logits and perplexity<br/>Measure latency and RSS"]
-    Eval --> Verify
-    Engine --> Verify
-    Verify --> Files
-    Parent --> Widths["Reconstruct W3–W8"]
-    Sym --> Widths
-    Ref --> Engine["Shared dense FP32 CPU execution"]
-    Widths --> Engine
-    Eval --> Engine
-    Engine --> Report["FP32 error · prefill · decode"]
-    Parent --> Cost["Preparation time · weight storage"]
-    Sym --> Cost
-    Cost --> Files["Run artifacts · just results"]
-    Report --> Files
-    classDef control fill:#e0e7ff,stroke:#4338ca,color:#1e1b4b;
+    Model["Original Qwen3-0.6B-Base"] --> Pilot["just pilot · calibration and quantization"]
+    Data["WikiText-103"] --> Pilot
+    Pilot --> Parent["Saved parent · W3–W8<br/>8 bitplanes + FP16 centroid tables"]
+    Pilot --> Sym["Prototype 00<br/>symmetric quantization"]
+    Pilot --> Samples["Saved evaluation tokens"]
+    Parent --> Dense["Dense FP32 reference"]
+    Sym --> PilotResults
+    Parent --> Native["Native C++20 · 196 projections<br/>selected bitplanes + FP32 arithmetic"]
+    Parent --> Control["Sequential packed control"]
+    Native --> Text["just infer · text generation"]
+    Native --> Tests["just native-evaluate · quality<br/>just run · performance"]
+    Control --> Tests
+    Dense --> Tests
+    Samples --> Tests
+    Model -.->|If cached| Tests
+    Dense --> PilotResults["Pilot quantizer comparison"]
+    PilotResults --> Results["just results"]
+    Tests --> Results
     classDef input fill:#e0f2fe,stroke:#0369a1,color:#082f49;
-    classDef nested fill:#dcfce7,stroke:#15803d,color:#052e16;
-    classDef uniform fill:#ffedd5,stroke:#c2410c,color:#431407;
-    classDef measure fill:#fae8ff,stroke:#a21caf,color:#4a044e;
-    class VM,Run control;
-    class Model,Data,Weights,Train,Eval,Ref input;
-    class Grad,Parent,Native,Generation nested;
-    class Verify measure;
-    class Sym uniform;
-    class Widths,Engine,Report,Cost,Files measure;
+    classDef prepare fill:#e0e7ff,stroke:#4338ca,color:#1e1b4b;
+    classDef packed fill:#dcfce7,stroke:#15803d,color:#052e16;
+    classDef control fill:#ffedd5,stroke:#c2410c,color:#431407;
+    classDef output fill:#fae8ff,stroke:#a21caf,color:#4a044e;
+    class Model,Data,Samples input;
+    class Pilot,Dense prepare;
+    class Parent,Native packed;
+    class Sym,Control control;
+    class Text,Tests,PilotResults,Results output;
 ```
 
-## Run on the VM
-
-Use x86-64 Linux with Git, `uv`, `just`, Bash, tmux, GNU coreutils and util-linux. Native builds also need CMake 3.16+, Ninja and an OpenMP C++20 compiler such as GCC 11+. The pilot planning estimate is 8 vCPUs, 12–16 GiB RAM and 8 GiB free disk.
-
-### Existing v1 parent
-
-```bash
-just native-test
-just check
-just infer 4 "The capital of France is"
-just infer 6 "A transformer model"
-just native-evaluate
-just status
-just results
-# After evaluation succeeds
-just run
-just attach
-```
-
-The default is the newest verified parent under `artifacts/runs/*/parent`. Set `ANYPREC_PARENT` or pass a directory, for example `just infer 4 "Hello" /path/to/parent` or `just run /path/to/parent`. Evaluation needs the original sibling `samples.json` or `ANYPREC_SAMPLES`. Native commands never fetch base weights.
-
-Both long jobs run in tmux, one at a time. Start with `ANYPREC_BITS=4 just run` for one width. The default benchmarks all six widths with three trials and 128 cached steps per trial. [Measurement protocol](docs/experiment.md#native-experiments)
-
-### First pilot
-
-```bash
-git clone https://github.com/uom-cse-fyp-2026/anyprec-cpu.git
-cd anyprec-cpu
-just pilot
-just status
-just results
-```
-
-For an existing clone, run `git pull --ff-only` first. The pilot sets up the local environment, checks the quantizer, downloads public inputs and runs for up to **120 minutes**, including setup. Use `just attach` for live output. Detach with **Ctrl-b**, then **d**.
-
-## Results
-
-| Readout | What it measures |
-| --- | --- |
-| Layer 0 key projection | Median and p95 relative output error at every width |
-| Full model | Held-out perplexity change, next-token agreement and final-position KL versus FP32 |
-| Preparation | Symmetric fit and packing per width, shared calibration and parent generation for all nested widths |
-| CPU inference | Batch-one prefill and cached decode on reconstructed FP32 weights |
-| Storage | Codes plus scales or centroids at each width, and total resident parent size |
-
-Results appear under `artifacts/runs/<run-id>/`. A deadline preserves completed rows. The pilot reconstructs dense FP32 weights from the saved planes. Use the separate native benchmark for packed inference.
-
-### Reload the parent offline
-
-A new pilot writes a standalone checkpoint to `<run-dir>/parent/` before the full-model sweep. Copy the whole directory to reuse its bitplanes, centroid tables, tokenizer and remaining weights. Pick a width from 3 to 8:
-
-```bash
-just parent-smoke 4                    # newest verified saved parent
-just parent-smoke 8 /path/to/parent    # explicit checkpoint, no calibration
-```
-
-A reports-only copy needs the corresponding local parent directory. `just push-results` publishes the reports and leaves the checkpoint on the VM. [Checkpoint layout and Python loader](docs/architecture.md#persistent-parent-checkpoint)
-
-Run `just push-results` on the VM to publish all finished pilots to `results/pilots/<run-id>/` on GitHub `main`. A recorded exit code marks a run as finished, including timeouts. The command uploads the available JSON files, log, stage and exit code. It scans the default run directory, the configured artifact directory and the latest job's directory. Repeating it with identical results creates no new commit.
-
-Publishing uses your Git author identity and push access to `origin/main`. The commit is built on the remote tip and leaves your checkout and staging area intact. If another push advances `main` during publication, rerun `just push-results`.
-
-## Commands
-
-| Command | Purpose |
-| --- | --- |
-| `just pilot` · `just results` | Start the comparison or read completed measurements |
-| `just parent-smoke BITS [DIRECTORY]` | Reload the saved parent offline and predict a token |
-| `just push-results` | Publish completed and timed-out pilot results to GitHub `main` |
-| `just status` · `just attach` | Inspect or attach to the most recent background job |
-| `just native-test [DIRECTORY]` | Run CTest, the available real projection check and Python integration tests |
-| `just infer BITS PROMPT [DIRECTORY] [TOKENS]` | Generate text offline with the scalar kernel |
-| `just native-evaluate [DIRECTORY]` | Compare full logits, agreement and perplexity on saved tokens |
-| `just run [DIRECTORY]` | Benchmark packed and dense execution in fresh processes |
-| `just run baseline` | Run the original build, info, smoke and checks in tmux |
-| `just build` · `just download` | Build C++, sync dependencies and prepare pilot inputs, or fetch the model alone |
-| `just info` · `just smoke` | Inspect the CPU and cache or verify one greedy prediction |
-| `just test` · `just lint` · `just format` · `just check` | Test, lint, format or run all checks |
-| `just clean` | Clear native builds, development caches and bytecode |
-
-The pilot uses a project-local `.venv` and resolves `uv.lock` on the VM. Keep the validated lock with the experiment. Model and artifact locations are configurable through `ANYPREC_MODEL_DIR` and `ANYPREC_ARTIFACT_DIR`.
-
-[Experiment protocol](docs/experiment.md) · [Architecture](docs/architecture.md) · [Upstream analysis](docs/upstream-analysis.md) · [Attribution](THIRD_PARTY.md) · [Agent guide](AGENTS.md)
+[Architecture and checkpoint format](docs/architecture.md) · [Experiment protocol](docs/experiment.md) · [Upstream analysis](docs/upstream-analysis.md) · [Attribution](THIRD_PARTY.md) · [Agent guide](AGENTS.md)
