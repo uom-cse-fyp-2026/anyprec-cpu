@@ -13,4 +13,4 @@ if(BUILD_TESTING)
     add_executable(test_packed native/test_packed.cpp)
     target_link_libraries(test_packed PRIVATE anyprec_cpu)
     add_test(NAME packed COMMAND test_packed)
-endif
+endif()
