@@ -1,0 +1,146 @@
+[
+  {
+    "bits": 3,
+    "sequential": false,
+    "tokens": 1,
+    "relative_l2": 6.452689831348835e-07
+  },
+  {
+    "bits": 3,
+    "sequential": false,
+    "tokens": 17,
+    "relative_l2": 6.011323989696393e-07
+  },
+  {
+    "bits": 3,
+    "sequential": true,
+    "tokens": 1,
+    "relative_l2": 6.452689831348835e-07
+  },
+  {
+    "bits": 3,
+    "sequential": true,
+    "tokens": 17,
+    "relative_l2": 6.011323989696393e-07
+  },
+  {
+    "bits": 4,
+    "sequential": false,
+    "tokens": 1,
+    "relative_l2": 6.230945928109577e-07
+  },
+  {
+    "bits": 4,
+    "sequential": false,
+    "tokens": 17,
+    "relative_l2": 6.033303634467302e-07
+  },
+  {
+    "bits": 4,
+    "sequential": true,
+    "tokens": 1,
+    "relative_l2": 6.230945928109577e-07
+  },
+  {
+    "bits": 4,
+    "sequential": true,
+    "tokens": 17,
+    "relative_l2": 6.033303634467302e-07
+  },
+  {
+    "bits": 5,
+    "sequential": false,
+    "tokens": 1,
+    "relative_l2": 6.170150754769566e-07
+  },
+  {
+    "bits": 5,
+    "sequential": false,
+    "tokens": 17,
+    "relative_l2": 6.026996288710507e-07
+  },
+  {
+    "bits": 5,
+    "sequential": true,
+    "tokens": 1,
+    "relative_l2": 6.170150754769566e-07
+  },
+  {
+    "bits": 5,
+    "sequential": true,
+    "tokens": 17,
+    "relative_l2": 6.026996288710507e-07
+  },
+  {
+    "bits": 6,
+    "sequential": false,
+    "tokens": 1,
+    "relative_l2": 6.784208608223707e-07
+  },
+  {
+    "bits": 6,
+    "sequential": false,
+    "tokens": 17,
+    "relative_l2": 6.086806934035849e-07
+  },
+  {
+    "bits": 6,
+    "sequential": true,
+    "tokens": 1,
+    "relative_l2": 6.784208608223707e-07
+  },
+  {
+    "bits": 6,
+    "sequential": true,
+    "tokens": 17,
+    "relative_l2": 6.086806934035849e-07
+  },
+  {
+    "bits": 7,
+    "sequential": false,
+    "tokens": 1,
+    "relative_l2": 6.302796577983827e-07
+  },
+  {
+    "bits": 7,
+    "sequential": false,
+    "tokens": 17,
+    "relative_l2": 5.987661211293016e-07
+  },
+  {
+    "bits": 7,
+    "sequential": true,
+    "tokens": 1,
+    "relative_l2": 6.302796577983827e-07
+  },
+  {
+    "bits": 7,
+    "sequential": true,
+    "tokens": 17,
+    "relative_l2": 5.987661211293016e-07
+  },
+  {
+    "bits": 8,
+    "sequential": false,
+    "tokens": 1,
+    "relative_l2": 6.151457796477189e-07
+  },
+  {
+    "bits": 8,
+    "sequential": false,
+    "tokens": 17,
+    "relative_l2": 6.063066848582821e-07
+  },
+  {
+    "bits": 8,
+    "sequential": true,
+    "tokens": 1,
+    "relative_l2": 6.151457796477189e-07
+  },
+  {
+    "bits": 8,
+    "sequential": true,
+    "tokens": 17,
+    "relative_l2": 6.063066848582821e-07
+  }
+]

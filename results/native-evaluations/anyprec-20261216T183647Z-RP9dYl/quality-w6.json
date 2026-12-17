@@ -1,0 +1,41 @@
+{
+  "bits": 6,
+  "windows": 32,
+  "targets": 4064,
+  "perplexity": {
+    "dense": 32.839968935059865,
+    "scalar": 32.83997115449077,
+    "sequential": 32.83997115449077,
+    "fp32": 32.632035820816625
+  },
+  "scalar_vs_dense": {
+    "relative_l2": 2.625714532050177e-06,
+    "max_abs": 0.0004863739013671875,
+    "agreement": 1.0
+  },
+  "sequential_vs_dense": {
+    "relative_l2": 2.625714532050177e-06,
+    "max_abs": 0.0004863739013671875,
+    "agreement": 1.0
+  },
+  "dense_vs_fp32": {
+    "relative_l2": 0.04315523243633886,
+    "max_abs": 3.932624578475952,
+    "agreement": 0.9473425196850394
+  },
+  "scalar_vs_fp32": {
+    "relative_l2": 0.04315523348946138,
+    "max_abs": 3.932579755783081,
+    "agreement": 0.9473425196850394
+  },
+  "sequential_vs_fp32": {
+    "relative_l2": 0.04315523348946138,
+    "max_abs": 3.932579755783081,
+    "agreement": 0.9473425196850394
+  },
+  "relative_ppl_error": {
+    "scalar": 6.7583221685652e-08,
+    "sequential": 6.7583221685652e-08
+  },
+  "passed": true
+}
